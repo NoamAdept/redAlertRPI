@@ -1,0 +1,32 @@
+[Unit]
+Description=Red Alert Framebuffer Display
+# Must start after: network (for WS reconnect) AND the server
+After=network-online.target red-alert.service
+Wants=network-online.target
+Requires=red-alert.service
+
+[Service]
+Type=simple
+User=pi
+# Needs access to /dev/fb0
+Group=video
+SupplementaryGroups=video
+
+WorkingDirectory=/home/pi/red-alert-display
+
+ExecStart=/home/pi/red-alert-display/red_alert_fb
+
+Restart=on-failure
+RestartSec=2
+
+# Real-time-ish scheduling so the render loop is never starved
+Nice=-5
+
+# Very low memory ceiling — the C app uses ~4 MB total
+MemoryMax=32M
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
