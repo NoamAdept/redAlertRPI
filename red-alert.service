@@ -1,0 +1,16 @@
+[Unit]
+Description=Red Alert Display Server
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/red-alert-display
+ExecStart=/usr/bin/node /home/pi/red-alert-display/server.js
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

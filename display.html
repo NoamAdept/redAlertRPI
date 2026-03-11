@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Red Alert Display</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700;900&family=Oswald:wght@700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --red:    #e8000e;
+    --orange: #ff6a00;
+    --yellow: #ffe033;
+    --dark:   #0a0a0a;
+    --panel:  #111111;
+    --border: #2a2a2a;
+    --text:   #f0f0f0;
+    --dim:    #666;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Heebo', sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── IDLE SCREEN ──────────────────────────────────────────────────── */
+  #idle {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+    transition: opacity 0.6s ease;
+  }
+  #idle.hidden { opacity: 0; pointer-events: none; }
+
+  .idle-shield {
+    width: 90px; height: 90px;
+    opacity: 0.15;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%,100% { transform: scale(1); opacity: 0.15; }
+    50%      { transform: scale(1.06); opacity: 0.25; }
+  }
+
+  .idle-label {
+    font-size: 1.1rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .idle-time {
+    font-family: 'Oswald', sans-serif;
+    font-size: 5rem;
+    font-weight: 700;
+    color: #222;
+    letter-spacing: 0.08em;
+  }
+
+  .idle-status {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.85rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #2a7a2a;
+    box-shadow: 0 0 6px #2a7a2a;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  /* ── ALERT SCREEN ─────────────────────────────────────────────────── */
+  #alert {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  #alert.visible {
+    opacity: 1; pointer-events: all;
+  }
+
+  /* flashing red border */
+  #alert::before {
+    content: '';
+    position: fixed; inset: 0;
+    border: 5px solid var(--red);
+    pointer-events: none;
+    z-index: 100;
+    animation: border-flash 0.7s step-end infinite;
+  }
+  @keyframes border-flash {
+    0%,100% { opacity: 1; } 50% { opacity: 0; }
+  }
+
+  /* top bar */
+  .alert-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 28px;
+    background: var(--red);
+    flex-shrink: 0;
+  }
+  .alert-topbar-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .alert-topbar-type {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.2em;
+    opacity: 0.85;
+    text-transform: uppercase;
+  }
+
+  /* body */
+  .alert-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto;
+    gap: 0;
+    min-height: 0;
+  }
+
+  /* cities panel */
+  .cities-panel {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 28px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    gap: 14px;
+  }
+  .panel-title {
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--dim);
+    flex-shrink: 0;
+  }
+  .cities-list {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .city-item {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--yellow);
+    line-height: 1.2;
+    animation: slide-in 0.3s ease both;
+  }
+  .city-item:nth-child(1)  { animation-delay: 0.05s; }
+  .city-item:nth-child(2)  { animation-delay: 0.10s; }
+  .city-item:nth-child(3)  { animation-delay: 0.15s; }
+  .city-item:nth-child(4)  { animation-delay: 0.20s; }
+  .city-item:nth-child(5)  { animation-delay: 0.25s; }
+  .city-item:nth-child(6)  { animation-delay: 0.30s; }
+  .city-item:nth-child(7)  { animation-delay: 0.35s; }
+  .city-item:nth-child(8)  { animation-delay: 0.40s; }
+  .city-item-more {
+    font-size: 0.9rem;
+    color: var(--dim);
+    margin-top: 4px;
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* countdown panel */
+  .countdown-panel {
+    border-bottom: 1px solid var(--border);
+    padding: 24px 28px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px;
+  }
+  .countdown-title {
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .countdown-ring {
+    position: relative;
+    width: 160px; height: 160px;
+    flex-shrink: 0;
+  }
+  .countdown-ring svg {
+    width: 100%; height: 100%;
+    transform: rotate(-90deg);
+  }
+  .countdown-ring circle {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+  .ring-bg   { stroke: #222; }
+  .ring-fill { stroke: var(--orange); transition: stroke-dashoffset 0.95s linear; }
+  .countdown-number {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'Oswald', sans-serif;
+    font-size: 3.2rem;
+    font-weight: 700;
+    color: var(--orange);
+    line-height: 1;
+  }
+  .countdown-sec {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+
+  /* instructions */
+  .instructions-panel {
+    grid-column: 1 / -1;
+    padding: 16px 28px;
+    background: #0d0d0d;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+  }
+  .instructions-icon {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+  .instructions-text {
+    font-size: 1.05rem;
+    font-weight: 300;
+    line-height: 1.5;
+    color: #bbb;
+  }
+
+  /* ── ALERT TYPE ICON + NAME ───────────────────────────────────────── */
+  .type-badge {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .type-icon { font-size: 1.6rem; }
+
+  /* ── SCAN LINE OVERLAY ────────────────────────────────────────────── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.07) 2px,
+      rgba(0,0,0,0.07) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── IDLE SCREEN ────────────────────────────────────────────────────────── -->
+<div id="idle">
+  <svg class="idle-shield" viewBox="0 0 80 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M40 4L6 18v26c0 20 14.7 38.7 34 44 19.3-5.3 34-24 34-44V18L40 4z" fill="#e8000e"/>
+  </svg>
+  <div class="idle-label">מוכן לאזעקה • Ready for Alert</div>
+  <div class="idle-time" id="clock">--:--</div>
+  <div class="idle-status">
+    <div class="status-dot"></div>
+    <span>מחובר • Connected</span>
+  </div>
+</div>
+
+<!-- ── ALERT SCREEN ───────────────────────────────────────────────────────── -->
+<div id="alert">
+  <!-- Top bar -->
+  <div class="alert-topbar">
+    <div class="alert-topbar-label">🚨 אזעקה פעילה • ACTIVE ALERT</div>
+    <div class="type-badge">
+      <span class="type-icon" id="type-icon">🚀</span>
+      <span class="alert-topbar-type" id="type-label">טילים</span>
+    </div>
+  </div>
+
+  <!-- Body grid -->
+  <div class="alert-body">
+
+    <!-- Cities -->
+    <div class="cities-panel">
+      <div class="panel-title">🏙 יישובים מוזהרים • Alerted Areas</div>
+      <div class="cities-list" id="cities-list"></div>
+    </div>
+
+    <!-- Countdown -->
+    <div class="countdown-panel">
+      <div class="countdown-title">⏱ זמן להגנה • Time to Shelter</div>
+      <div class="countdown-ring">
+        <svg viewBox="0 0 160 160">
+          <circle class="ring-bg" cx="80" cy="80" r="66"/>
+          <circle class="ring-fill" id="ring-fill" cx="80" cy="80" r="66"
+                  stroke-dasharray="414.69"
+                  stroke-dashoffset="0"/>
+        </svg>
+        <div class="countdown-number">
+          <span id="countdown-val">—</span>
+          <span class="countdown-sec">שניות</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="instructions-panel">
+      <span class="instructions-icon">ℹ️</span>
+      <div class="instructions-text" id="instructions-text">
+        היכנסו למרחב המוגן בהקדם האפשרי.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Alert type metadata ───────────────────────────────────────────────────
+const ALERT_META = {
+  missiles:                    { icon: '🚀', he: 'ירי טילים ורקטות',        shelter: 90 },
+  radiologicalEvent:           { icon: '☢️',  he: 'אירוע רדיולוגי',          shelter: 120 },
+  earthQuake:                  { icon: '🌍', he: 'רעידת אדמה',              shelter: 60 },
+  tsunami:                     { icon: '🌊', he: 'צונאמי',                   shelter: 180 },
+  hostileAircraftIntrusion:    { icon: '✈️',  he: 'חדירת כלי טיס עוין',      shelter: 60 },
+  hazardousMaterials:          { icon: '⚗️',  he: 'חומרים מסוכנים',          shelter: 60 },
+  terroristInfiltration:       { icon: '🔴', he: 'חדירת מחבלים',            shelter: 60 },
+  missilesDrill:               { icon: '🔵', he: 'תרגיל ירי טילים',          shelter: 90 },
+  earthQuakeDrill:             { icon: '🔵', he: 'תרגיל רעידת אדמה',         shelter: 60 },
+  radiologicalEventDrill:      { icon: '🔵', he: 'תרגיל אירוע רדיולוגי',     shelter: 120 },
+  tsunamiDrill:                { icon: '🔵', he: 'תרגיל צונאמי',             shelter: 180 },
+  hostileAircraftIntrusionDrill:{ icon: '🔵',he: 'תרגיל חדירת כלי טיס עוין',shelter: 60 },
+  hazardousMaterialsDrill:     { icon: '🔵', he: 'תרגיל חומרים מסוכנים',     shelter: 60 },
+  terroristInfiltrationDrill:  { icon: '🔵', he: 'תרגיל חדירת מחבלים',       shelter: 60 },
+  newsFlash:                   { icon: '📢', he: 'עדכון מיוחד',              shelter: 0 },
+  unknown:                     { icon: '⚠️',  he: 'אירוע בטחוני',            shelter: 60 },
+};
+
+const MAX_CITIES = 8;
+const RING_CIRC  = 414.69;
+
+// ── DOM refs ─────────────────────────────────────────────────────────────
+const $idle        = document.getElementById('idle');
+const $alert       = document.getElementById('alert');
+const $clock       = document.getElementById('clock');
+const $typeIcon    = document.getElementById('type-icon');
+const $typeLabel   = document.getElementById('type-label');
+const $citiesList  = document.getElementById('cities-list');
+const $countdown   = document.getElementById('countdown-val');
+const $ringFill    = document.getElementById('ring-fill');
+const $instructions= document.getElementById('instructions-text');
+
+// ── State ────────────────────────────────────────────────────────────────
+let countdownTimer = null;
+let countdownSec   = 0;
+let totalSec       = 0;
+
+// ── Clock ────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  $clock.textContent = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Alert rendering ──────────────────────────────────────────────────────
+function showAlert(data) {
+  const meta = ALERT_META[data.type] || ALERT_META.unknown;
+
+  // Type
+  $typeIcon.textContent  = meta.icon;
+  $typeLabel.textContent = meta.he;
+
+  // Cities
+  $citiesList.innerHTML = '';
+  const shown = data.cities.slice(0, MAX_CITIES);
+  shown.forEach(city => {
+    const el = document.createElement('div');
+    el.className = 'city-item';
+    el.textContent = city;
+    $citiesList.appendChild(el);
+  });
+  if (data.cities.length > MAX_CITIES) {
+    const more = document.createElement('div');
+    more.className = 'city-item-more';
+    more.textContent = `ועוד ${data.cities.length - MAX_CITIES} יישובים...`;
+    $citiesList.appendChild(more);
+  }
+
+  // Instructions
+  $instructions.textContent = data.instructions || 'היכנסו למרחב המוגן בהקדם האפשרי.';
+
+  // Countdown
+  startCountdown(meta.shelter);
+
+  // Screens
+  $idle.classList.add('hidden');
+  $alert.classList.add('visible');
+}
+
+function showIdle() {
+  clearCountdown();
+  $alert.classList.remove('visible');
+  $idle.classList.remove('hidden');
+}
+
+// ── Countdown ────────────────────────────────────────────────────────────
+function startCountdown(seconds) {
+  clearCountdown();
+  if (seconds <= 0) {
+    $countdown.textContent = '—';
+    $ringFill.style.strokeDashoffset = '0';
+    return;
+  }
+  totalSec     = seconds;
+  countdownSec = seconds;
+  renderCountdown();
+  countdownTimer = setInterval(() => {
+    countdownSec--;
+    if (countdownSec <= 0) countdownSec = 0;
+    renderCountdown();
+  }, 1000);
+}
+
+function renderCountdown() {
+  $countdown.textContent = countdownSec;
+  const frac   = countdownSec / totalSec;
+  const offset = RING_CIRC * (1 - frac);
+  $ringFill.style.strokeDashoffset = offset;
+}
+
+function clearCountdown() {
+  if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+}
+
+// ── WebSocket ────────────────────────────────────────────────────────────
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}`);
+
+  ws.onopen = () => {
+    console.log('[WS] Connected');
+    document.querySelector('.status-dot').style.background = '#2a7a2a';
+    document.querySelector('.status-dot').style.boxShadow  = '0 0 6px #2a7a2a';
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      console.log('[Alert]', data);
+      if (data.type === 'none') {
+        showIdle();
+      } else {
+        showAlert(data);
+      }
+    } catch (e) {
+      console.error('Parse error:', e);
+    }
+  };
+
+  ws.onclose = () => {
+    console.warn('[WS] Disconnected – reconnecting in 3s...');
+    document.querySelector('.status-dot').style.background = '#7a2a2a';
+    document.querySelector('.status-dot').style.boxShadow  = '0 0 6px #7a2a2a';
+    setTimeout(connect, 3000);
+  };
+
+  ws.onerror = (err) => {
+    console.error('[WS] Error:', err);
+    ws.close();
+  };
+}
+
+connect();
+</script>
+</body>
+</html>

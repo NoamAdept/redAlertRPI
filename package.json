@@ -1,0 +1,13 @@
+{
+  "name": "red-alert-display",
+  "version": "1.0.0",
+  "description": "Pikud Haoref red alert display for Raspberry Pi",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "pikud-haoref-api": "^4.0.0",
+    "ws": "^8.18.0"
+  }
+}
